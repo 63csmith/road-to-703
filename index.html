@@ -799,6 +799,10 @@ function unitFor(s) { if (s.sport === 'swim' && s.alt && s.alt.indexOf('to:') !=
 
 function phaseFor(wo) { for (var i = 0; i < PHASES.length; i++) { if (wo <= PHASES[i].from && wo >= PHASES[i].to) return PHASES[i]; } return PHASES[0]; }
 
+// From this week on the weekly rest day moves from Monday to Wednesday: Monday takes Wednesday's workout.
+// Earlier weeks keep Monday rest so logged workouts stay on their days. Race week is unchanged.
+var REST_WED_FROM = '2026-11-30';
+var REST_WED = [2, 1, 0, 3, 4, 5, 6];
 function buildPlan(raceStr) {
   var start = dn(PLAN_START), race = dn(raceStr);
   var rws = race - wd(race);
@@ -818,7 +822,7 @@ function buildPlan(raceStr) {
         if (off < 0) tpl = 'Recovery. Walk, eat well, and sleep. You earned it.';
         else if (off === 0) { tpl = [RACE_SESSION]; isRace = true; }
         else tpl = RACE_WEEK[off] || 'Rest.';
-      } else tpl = ph.days[d];
+      } else tpl = ph.days[ws >= dn(REST_WED_FROM) ? REST_WED[d] : d];
       if (typeof tpl === 'string') { days.push({ n: n, rest: tpl, sessions: [] }); continue; }
       var sessions = tpl.map(function (s) {
         var dur = null, text = s.text;
