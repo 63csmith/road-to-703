@@ -314,9 +314,13 @@ button:focus-visible, input:focus-visible, summary:focus-visible, .chart:focus-v
 .lf input::placeholder { color: var(--muted); opacity: 0.7; }
 .lf input[aria-invalid="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .alts { grid-column: 2; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.alt-opts.days7 { flex-wrap: nowrap; gap: 4px; width: 100%; max-width: 360px; }
+.alt-opts.days7 button { min-width: 0; padding-left: 0; padding-right: 0; flex: 1 1 0; font-size: 12px; }
+.s-moved { grid-column: 2; margin-top: 0; color: var(--c); }
 .alt-toggle { background: none; border: 0; padding: 4px 0; font-size: 13.5px; font-weight: 600; color: var(--c); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .alt-opts { display: flex; flex-wrap: wrap; gap: 6px; }
 .alt-opts button { font-size: 13.5px; font-weight: 600; padding: 6px 12px; min-height: 36px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }
+.alt-opts button:disabled { opacity: 0.4; cursor: default; }
 .alt-opts button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: var(--surface); }
 .alt-panel { display: flex; flex-direction: column; gap: 6px; }
 .alt-cap { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -790,9 +794,30 @@ function normOv(o) {
   var order = (Array.isArray(o.order) && o.order.length === 7 && o.order.slice().sort().join() === '0,1,2,3,4,5,6') ? o.order.slice() : IDENT.slice();
   var subs = {};
   if (o.subs && typeof o.subs === 'object') Object.keys(o.subs).sort().forEach(function (k) { if (typeof o.subs[k] === 'string' && o.subs[k]) subs[k] = o.subs[k]; });
+  // Single workouts moved to another day: { sessionId: day of the week, 0 = Monday }.
+  var moves = {};
+  if (o.moves && typeof o.moves === 'object') Object.keys(o.moves).sort().forEach(function (k) { var v = o.moves[k]; if (typeof v === 'number' && v >= 0 && v <= 6 && v === Math.floor(v)) moves[k] = v; });
   var ident = order.every(function (v, i) { return v === i; });
-  if (ident && !Object.keys(subs).length) return null;
-  return { order: order, subs: subs };
+  if (ident && !Object.keys(subs).length && !Object.keys(moves).length) return null;
+  var r = { order: order, subs: subs };
+  if (Object.keys(moves).length) r.moves = moves;
+  return r;
+}
+// A week's days after moved days (order) and single moved workouts (moves). Moved workouts go to the end of their new day.
+// Each day: { src, o, sessions, from, away }. from[i] is the day a moved-in workout came from (null if it's that day's own);
+// away lists the day's own workouts that were moved elsewhere. Nothing moves onto or off race day.
+function arrange(w, ov) {
+  var order = ov ? ov.order : IDENT, mv = (ov && ov.moves) || {};
+  var out = order.map(function (src) { return { src: src, o: w.days[src], sessions: [], from: [], away: [] }; }), later = [];
+  out.forEach(function (x, d) {
+    x.o.sessions.forEach(function (s) {
+      var to = mv[s.id];
+      if (to == null || to === d || x.o.race || out[to].o.race) { x.sessions.push(s); x.from.push(null); }
+      else { later.push({ s: s, to: to, d: d }); x.away.push({ s: s, to: to }); }
+    });
+  });
+  later.forEach(function (m) { out[m.to].sessions.push(m.s); out[m.to].from.push(m.d); });
+  return out;
 }
 var UNIT = { swim: 'yd', bike: 'mi', run: 'mi', hike: 'mi' };
 function unitFor(s) { if (s.sport === 'swim' && s.alt && s.alt.indexOf('to:') !== 0) return null; return UNIT[s.sport] || null; }
@@ -910,23 +935,28 @@ function dayState(ids) {
 }
 function getOv(w) { var W = T && T.weeks[VIEW]; return normOv(W && W[ds(w.ws)]); }
 function weekView(w) {
-  var ov = getOv(w), order = ov ? ov.order : IDENT, minutes = 0, count = 0, caps = {};
+  var ov = getOv(w), minutes = 0, count = 0, caps = {};
   w.days.forEach(function (d) { d.sessions.forEach(function (s) { if (s.dur) caps[s.sport] = Math.max(caps[s.sport] || 0, s.dur); }); });
-  var days = order.map(function (src, d) {
-    var o = w.days[src], removed = [];
+  var lay = arrange(w, ov), raceAt = -1;
+  lay.forEach(function (x, d) { if (x.o.race) raceAt = d; });
+  var days = lay.map(function (x, d) {
+    var o = x.o, removed = [], sessions = [];
     // Workouts removed from the plan ('off') drop out of the day and its totals, and can be restored.
-    var sessions = o.sessions.filter(function (s) {
+    x.sessions.forEach(function (s, k) {
       var v = ov && ov.subs[s.id];
-      if (!isOff(v)) return true;
-      var was = {}; if (v.indexOf('off|') === 0) was[s.id] = v.slice(4);
-      removed.push(eff(s, { order: ov.order, subs: was }, caps));
-      return false;
-    })
-      .map(function (s) { return eff(s, ov, caps); });
+      if (isOff(v)) {
+        var was = {}; if (v.indexOf('off|') === 0) was[s.id] = v.slice(4);
+        removed.push(eff(s, { order: ov.order, subs: was }, caps));
+        return;
+      }
+      // at: the day it's on now, from: the day it was moved from, raceAt: the day nothing can move to.
+      sessions.push(Object.assign({}, eff(s, ov, caps), { at: d, from: x.from[k], raceAt: raceAt }));
+    });
     sessions.forEach(function (s) { if (s.dur) minutes += s.dur; count++; });
+    var away = x.away.map(function (m) { return { s: eff(m.s, ov, caps), to: m.to }; });
     // Extra workouts from a COROS watch (not in the plan) sit on their calendar day.
-    return { n: w.ws + d, rest: o.rest, sessions: sessions.concat(extrasFor(w.ws + d)), removed: removed, planned: sessions.length,
-      race: !!o.race, moved: src !== d, src: src };
+    return { n: w.ws + d, rest: x.sessions.length ? null : o.rest, sessions: sessions.concat(extrasFor(w.ws + d)), removed: removed, away: away,
+      planned: sessions.length, race: !!o.race, moved: x.src !== d, src: x.src };
   });
   return { days: days, minutes: minutes, count: count, ov: ov };
 }
@@ -937,15 +967,17 @@ function isOff(v) { return typeof v === 'string' && (v === 'off' || v.indexOf('o
 function dayHead(d, i) {
   if (d.rest) return '<p class="rest">' + d.rest + '</p>';
   if (d.race) return '';
-  if (!d.planned) return '<p class="rest">Nothing planned. ' + (d.removed.length ? 'The planned workout' + (d.removed.length > 1 ? 's were' : ' was') + ' removed.' : '') + '</p>';
+  if (!d.planned) return '<p class="rest">Nothing planned. ' + (d.removed.length ? 'The planned workout' + (d.removed.length > 1 ? 's were' : ' was') + ' removed.' : d.away && d.away.length ? 'The planned workout' + (d.away.length > 1 ? 's were' : ' was') + ' moved.' : '') + '</p>';
   return dayLogHtml(i);
 }
 function removedHtml(d) {
-  if (!d.removed || !d.removed.length) return '';
-  var ed = canEdit();
-  return d.removed.map(function (s) {
+  var ed = canEdit(), home = d.n - (d.n - plan.start) % 7;
+  return (d.removed || []).map(function (s) {
     return '<p class="removed"><span>Removed: <s>' + SPORT[s.sport] + ' · ' + s.title + '</s></span>' +
       (ed ? '<button type="button" class="linkbtn" data-restore="' + s.id + '">Restore</button>' : '') + '</p>';
+  }).join('') + (d.away || []).map(function (m) {
+    return '<p class="removed"><span>Moved to ' + DOW_LONG[m.to] + ': ' + SPORT[m.s.sport] + ' · ' + m.s.title + '</span>' +
+      (ed ? '<button type="button" class="linkbtn" data-moveto="' + m.s.id + '" data-day="' + (d.n - home) + '">Move back</button>' : '') + '</p>';
   }).join('');
 }
 var EXTRA_SPORTS = ['swim', 'bike', 'run', 'strength', 'hike'];
@@ -1286,6 +1318,7 @@ function sessionHtml(s, pfx) {
   return '<div class="sess" data-row="' + s.id + '" style="--c: var(--' + s.sport + ')">' +
     '<input type="checkbox" id="c-' + u + '" data-id="' + s.id + '"' + (ed ? '' : ' disabled') + '>' +
     '<label class="s-lab" for="c-' + u + '"><span class="sport">' + SPORT[s.sport] + '</span><span class="s-title">' + s.title + '</span><span class="skip-tag" hidden>Skipped</span><span class="src-tag" hidden title="Filled in from COROS">COROS</span><span class="s-dur">' + dur + '</span></label>' +
+    (s.from != null ? '<p class="moved s-moved">Moved from ' + DOW_LONG[s.from] + '</p>' : '') +
     '<p class="s-text">' + s.text + '</p>' + log +
     (ed ? (s.extra ? '<div class="alts"><button type="button" class="alt-toggle" data-del="' + s.id + '">Delete this workout</button></div>' : altHtml(s, pfx)) : '') + '</div>';
 }
@@ -1296,7 +1329,7 @@ function altHtml(s, pfx) {
   var orig = s.orig || s.sport, key = s.alt || '', open = openAlt === u;
   var travel = ALTS[orig], curTravel = key && key.indexOf('to:') !== 0 ? findAlt(orig, key) : null;
   var label = key.indexOf('to:') === 0 ? 'Changed to ' + SPORT[s.sport].toLowerCase() + ' · change'
-    : curTravel ? 'Swapped to ' + curTravel.label.toLowerCase() + ' · change' : 'Change workout';
+    : curTravel ? 'Swapped to ' + curTravel.label.toLowerCase() + ' · change' : 'Change or move';
   var ref = ' data-sid="' + s.id + '" data-pfx="' + pfx + '"';
   var html = '<div class="alts"><button type="button" class="alt-toggle" id="alt-' + u + '" data-alt-open="' + u + '" aria-expanded="' + open + '">' + label + '</button>';
   if (open) {
@@ -1308,6 +1341,12 @@ function altHtml(s, pfx) {
     if (travel) {
       html += '<p class="alt-cap">' + ALT_PROMPT[orig] + '</p><div class="alt-opts" role="group" aria-label="Travel options">' +
         travel.map(function (a) { return '<button type="button" data-alt="' + a.key + '"' + ref + ' aria-pressed="' + (curTravel === a) + '">' + a.label + '</button>'; }).join('') + '</div>';
+    }
+    if (s.at != null) {
+      html += '<p class="alt-cap">Move to another day</p><div class="alt-opts days7" role="group" aria-label="Move this workout to another day">' +
+        DOW.map(function (nm, k) {
+          return '<button type="button" data-moveto="' + s.id + '" data-day="' + k + '" aria-label="' + DOW_LONG[k] + '" aria-pressed="' + (k === s.at) + '"' + (k === s.raceAt ? ' disabled' : '') + '>' + nm + '</button>';
+        }).join('') + '</div>';
     }
     html += '<p class="alt-cap">Not doing it?</p><div class="alt-opts"><button type="button" data-remove="' + s.id + '">Remove from this day</button></div>';
     html += '</div>';
@@ -2381,7 +2420,11 @@ document.addEventListener('click', function (e) {
     if (!moving) return;
     var a = moving.d, c2 = +b.dataset.swap;
     moving = null;
-    editWeek(function (o) { var x = o.order[a]; o.order[a] = o.order[c2]; o.order[c2] = x; });
+    editWeek(function (o) {
+      var x = o.order[a]; o.order[a] = o.order[c2]; o.order[c2] = x;
+      // A workout moved onto one of the swapped days goes with that day.
+      if (o.moves) Object.keys(o.moves).forEach(function (k) { if (o.moves[k] === a) o.moves[k] = c2; else if (o.moves[k] === c2) o.moves[k] = a; });
+    });
   }
   else if (b.dataset.altOpen != null) { var u = b.dataset.altOpen; openAlt = openAlt === u ? null : u; renderToday(); renderWeek(); refocus('alt-' + u); }
   else if (b.dataset.alt != null) {
@@ -2389,6 +2432,18 @@ document.addEventListener('click', function (e) {
     openAlt = null;
     editWeek(function (o) { if (key) o.subs[sid2] = key; else delete o.subs[sid2]; }, weekIndexForSession(sid2));
     refocus('alt-' + pfx + '-' + sid2);
+  }
+  else if (b.dataset.moveto) {
+    var mid = b.dataset.moveto, to = +b.dataset.day, mwi = weekIndexForSession(mid); if (!canEdit()) return;
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    openAlt = null;
+    editWeek(function (o) {
+      o.moves = o.moves || {};
+      // Back on the day it's planned for (after any moved days) means it's no longer moved.
+      var home = o.order.indexOf(dn(mid.slice(0, 10)) - plan.weeks[mwi].ws);
+      if (to === home) delete o.moves[mid]; else o.moves[mid] = to;
+    }, mwi);
+    toast('Moved to ' + DOW_LONG[to] + '.');
   }
   else if (b.dataset.remove) {
     var rid = b.dataset.remove; if (!canEdit()) return;

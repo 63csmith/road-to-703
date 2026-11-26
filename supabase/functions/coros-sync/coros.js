@@ -1,7 +1,7 @@
 // COROS: sign-in tokens, calls to the official COROS MCP connector, and matching watch workouts to the plan.
 // Plain JavaScript so it runs in Deno (the edge function) and Node (the tests).
 // @ts-nocheck
-import { buildPlan, normOv, eff, ds, dn, wd, unitFor, IDENT, DEFAULT_RACE, PLAN_START } from './plan.js';
+import { buildPlan, normOv, arrange, eff, ds, dn, wd, unitFor, IDENT, DEFAULT_RACE, PLAN_START } from './plan.js';
 
 export class CorosError extends Error {
   constructor(msg, opts = {}) { super(msg); this.status = opts.status || 0; this.reconnect = !!opts.reconnect; this.auth = !!opts.auth; }
@@ -158,10 +158,10 @@ export function dayFor(member, n) {
   const w = plan.weeks[wi], ov = normOv((member.weeks || {})[ds(w.ws)]);
   const caps = {};
   w.days.forEach((d) => d.sessions.forEach((s) => { if (s.dur) caps[s.sport] = Math.max(caps[s.sport] || 0, s.dur); }));
-  const o = w.days[(ov ? ov.order : IDENT)[n - w.ws]];
-  // Workouts removed from the plan ('off' or 'off|<switch>') are left out.
-  const kept = o.sessions.filter((s) => !(ov && /^off(\||$)/.test(ov.subs[s.id] || '')));
-  return { rest: o.rest, race: !!o.race, sessions: kept.map((s) => eff(s, ov, caps)) };
+  // Moved days and single moved workouts, then workouts removed from the plan ('off' or 'off|<switch>') are left out.
+  const x = arrange(w, ov)[n - w.ws], o = x.o;
+  const kept = x.sessions.filter((s) => !(ov && /^off(\||$)/.test(ov.subs[s.id] || '')));
+  return { rest: x.sessions.length ? null : o.rest, race: !!o.race, sessions: kept.map((s) => eff(s, ov, caps)) };
 }
 function distFor(km, unit) {
   if (!km || !unit) return null;
@@ -211,7 +211,7 @@ export function planSync(member, acts, tz, today, from) {
   for (const [ws, ov] of Object.entries(current)) {
     const subs = { ...ov.subs };
     for (const [sid, a] of Object.entries(auto)) if (subs[sid] === a.v) delete subs[sid];
-    userWeeks[ws] = { order: ov.order, subs };
+    userWeeks[ws] = { order: ov.order, subs, moves: ov.moves };
   }
   const logs = member.logs || {}, filled = member.filled || {};
   // An entry COROS wrote that nobody has changed since.
@@ -226,7 +226,7 @@ export function planSync(member, acts, tz, today, from) {
     if (cur && cur.subs[sid] === a.v) keep[sid] = a;
   }
   const baseWeeks = {};
-  for (const [ws, w] of Object.entries(userWeeks)) baseWeeks[ws] = { order: w.order.slice(), subs: { ...w.subs } };
+  for (const [ws, w] of Object.entries(userWeeks)) baseWeeks[ws] = { order: w.order.slice(), subs: { ...w.subs }, moves: w.moves };
   for (const [sid, a] of Object.entries(keep)) {
     const ws = weekOf(sid.slice(0, 10));
     (baseWeeks[ws] = baseWeeks[ws] || { order: IDENT.slice(), subs: {} }).subs[sid] = a.v;
@@ -312,7 +312,7 @@ export function planSync(member, acts, tz, today, from) {
   for (const ws of touched) {
     const u = userWeeks[ws] || { order: IDENT.slice(), subs: {} }, subs = { ...u.subs };
     for (const [sid, a] of Object.entries(autoOut)) if (!a.no && weekOf(sid.slice(0, 10)) === ws) subs[sid] = a.v;
-    const next = normOv({ order: u.order, subs });
+    const next = normOv({ order: u.order, subs, moves: u.moves });
     if (JSON.stringify(next) !== JSON.stringify(current[ws] || null)) weekWrites.push({ week: ws, data: next });
   }
   return { fills, unfill: [...unfill], seen, gone, clears: [...clears], weekWrites, auto: autoOut };

@@ -219,9 +219,30 @@ function normOv(o) {
   var order = (Array.isArray(o.order) && o.order.length === 7 && o.order.slice().sort().join() === '0,1,2,3,4,5,6') ? o.order.slice() : IDENT.slice();
   var subs = {};
   if (o.subs && typeof o.subs === 'object') Object.keys(o.subs).sort().forEach(function (k) { if (typeof o.subs[k] === 'string' && o.subs[k]) subs[k] = o.subs[k]; });
+  // Single workouts moved to another day: { sessionId: day of the week, 0 = Monday }.
+  var moves = {};
+  if (o.moves && typeof o.moves === 'object') Object.keys(o.moves).sort().forEach(function (k) { var v = o.moves[k]; if (typeof v === 'number' && v >= 0 && v <= 6 && v === Math.floor(v)) moves[k] = v; });
   var ident = order.every(function (v, i) { return v === i; });
-  if (ident && !Object.keys(subs).length) return null;
-  return { order: order, subs: subs };
+  if (ident && !Object.keys(subs).length && !Object.keys(moves).length) return null;
+  var r = { order: order, subs: subs };
+  if (Object.keys(moves).length) r.moves = moves;
+  return r;
+}
+// A week's days after moved days (order) and single moved workouts (moves). Moved workouts go to the end of their new day.
+// Each day: { src, o, sessions, from, away }. from[i] is the day a moved-in workout came from (null if it's that day's own);
+// away lists the day's own workouts that were moved elsewhere. Nothing moves onto or off race day.
+function arrange(w, ov) {
+  var order = ov ? ov.order : IDENT, mv = (ov && ov.moves) || {};
+  var out = order.map(function (src) { return { src: src, o: w.days[src], sessions: [], from: [], away: [] }; }), later = [];
+  out.forEach(function (x, d) {
+    x.o.sessions.forEach(function (s) {
+      var to = mv[s.id];
+      if (to == null || to === d || x.o.race || out[to].o.race) { x.sessions.push(s); x.from.push(null); }
+      else { later.push({ s: s, to: to, d: d }); x.away.push({ s: s, to: to }); }
+    });
+  });
+  later.forEach(function (m) { out[m.to].sessions.push(m.s); out[m.to].from.push(m.d); });
+  return out;
 }
 var UNIT = { swim: 'yd', bike: 'mi', run: 'mi', hike: 'mi' };
 function unitFor(s) { if (s.sport === 'swim' && s.alt && s.alt.indexOf('to:') !== 0) return null; return UNIT[s.sport] || null; }
@@ -270,5 +291,4 @@ function buildPlan(raceStr) {
   return { start: start, race: race, N: N, weeks: weeks };
 }
 
-
-export { buildPlan, normOv, eff, ds, dn, wd, fmtDur, fmtShort, IDENT, DEFAULT_RACE, SPORT };
+export { buildPlan, normOv, arrange, eff, ds, dn, wd, fmtDur, fmtShort, IDENT, DEFAULT_RACE, SPORT };

@@ -2,7 +2,7 @@
 // Road to 70.3 reminders. Woken every 15 minutes by pg_cron (and by test_push).
 // Sends today's workout at each phone's morning time, and an evening nudge on training days with nothing logged.
 import { sendPush } from './webpush.js';
-import { buildPlan, normOv, eff, ds, dn, fmtDur, IDENT, DEFAULT_RACE, SPORT } from './plan.js';
+import { buildPlan, normOv, arrange, eff, ds, dn, fmtDur, IDENT, DEFAULT_RACE, SPORT } from './plan.js';
 
 const API = (Deno.env.get('SUPABASE_URL') || 'https://xsfptlfebxasxqgovktu.supabase.co') + '/rest/v1/rpc/';
 const PUBLISHABLE_KEY = 'sb_publishable_I_yxeKhncGm2NvBGS6Z40A_h_Wh9m4i';
@@ -33,10 +33,11 @@ function dayFor(member, n) {
   const w = plan.weeks[wi], ov = normOv((member.weeks || {})[ds(w.ws)]);
   const caps = {};
   w.days.forEach((d) => d.sessions.forEach((s) => { if (s.dur) caps[s.sport] = Math.max(caps[s.sport] || 0, s.dur); }));
-  const o = w.days[(ov ? ov.order : IDENT)[n - w.ws]];
-  // Workouts removed from the plan ('off' or 'off|<switch>') are left out; a day with all of them removed is a rest day.
-  const kept = o.sessions.filter((s) => !(ov && /^off(\||$)/.test(ov.subs[s.id] || '')));
-  const rest = o.rest || (!kept.length && !o.race ? 'Nothing planned today. Recover well.' : null);
+  // Moved days and single moved workouts, then workouts removed from the plan ('off' or 'off|<switch>') are left out.
+  // A day with all of them removed or moved away is a rest day.
+  const x = arrange(w, ov)[n - w.ws], o = x.o;
+  const kept = x.sessions.filter((s) => !(ov && /^off(\||$)/.test(ov.subs[s.id] || '')));
+  const rest = (x.sessions.length ? null : o.rest) || (!kept.length && !o.race ? 'Nothing planned today. Recover well.' : null);
   return { rest, race: !!o.race, sessions: kept.map((s) => eff(s, ov, caps)), week: wi + 1, phase: w.phase.name };
 }
 
