@@ -212,10 +212,45 @@ button:focus-visible, input:focus-visible, summary:focus-visible, .chart:focus-v
 .who .eyebrow { margin-right: 4px; }
 .who button { font-weight: 700; font-size: 14px; min-height: 38px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line-strong); background: var(--surface); cursor: pointer; }
 .who button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--surface); }
-.tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
-.tab { font-family: var(--display); font-weight: 800; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--muted); cursor: pointer; }
+.tabs { display: flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.tab { font-family: var(--display); font-weight: 800; font-size: 17px; letter-spacing: 0.03em; padding: 0 6px; flex: 1 1 auto; white-space: nowrap; text-transform: uppercase; min-height: 44px; border: 0; border-radius: 9px; background: none; color: var(--muted); cursor: pointer; }
 .tab[aria-selected="true"] { background: var(--ink); color: var(--surface); }
 .ro-banner { padding: 10px 18px; font-size: 14px; background: var(--sunk); border-bottom: 1px solid var(--line); color: var(--muted); }
+
+/* Calendar */
+.cal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
+.cal-head { padding: 18px 18px 12px; display: flex; flex-direction: column; gap: 10px; }
+.cal-head .wk-title h2 { font-size: 32px; }
+.cal-actions { display: flex; justify-content: center; min-height: 20px; }
+.cal-actions .linkbtn { padding: 2px 8px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding: 0 10px 12px; }
+.cal-dow { text-align: center; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 2px 0 4px; }
+.cal-cell { position: relative; min-height: 66px; border-radius: 9px; border: 1px solid var(--line); background: var(--sunk); padding: 6px 5px 5px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; cursor: pointer; font: inherit; color: var(--ink); text-align: left; min-width: 0; -webkit-tap-highlight-color: transparent; }
+.cal-cell.out { background: none; border-style: dashed; opacity: 0.4; cursor: default; }
+.cal-cell.is-rec:not(.out) { background: color-mix(in srgb, var(--good) 7%, var(--sunk)); }
+.cal-cell.is-today { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.cal-cell.is-today .cal-n { color: var(--accent); }
+.cal-cell.is-race { background: color-mix(in srgb, var(--race) 14%, var(--surface)); border-color: var(--race); }
+.cal-cell[aria-pressed="true"]:not(.out) { background: var(--ink); border-color: var(--ink); color: var(--surface); box-shadow: none; }
+.cal-cell[aria-pressed="true"] .cal-n { color: var(--surface); }
+.cal-cell[aria-pressed="true"] .cal-dur { color: var(--surface); opacity: 0.8; }
+.cal-cell[aria-pressed="true"].is-today { box-shadow: 0 0 0 2px var(--accent); }
+.cal-n { font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.cal-dots { display: flex; flex-wrap: wrap; gap: 3px; }
+.cal-dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--c); box-sizing: border-box; }
+.cal-dot.done { background: var(--c); }
+.cal-dot.skip { opacity: 0.35; border-style: dotted; }
+.cal-dur { margin-top: auto; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; max-width: 100%; }
+.cal-cell.is-race .cal-dur { color: var(--race); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.cal-mark { position: absolute; top: 4px; right: 4px; width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; color: var(--on-status); }
+.cal-mark svg { width: 10px; height: 10px; }
+.cal-mark.ok { background: var(--good); }
+.cal-mark.no { background: var(--miss); }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px 18px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cal-legend .cal-dot { --c: var(--muted); }
+.cal-legend .cal-rec { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line); background: color-mix(in srgb, var(--good) 18%, var(--sunk)); }
+.cal-day { scroll-margin-top: 12px; }
 
 /* Today */
 .today { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; }
@@ -466,7 +501,11 @@ tr.cur td { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
   .wk-row { padding: 11px 14px; grid-template-columns: 28px 1fr auto auto; }
   .card { padding: 16px 14px; }
   .sp-row { grid-template-columns: 72px minmax(0, 1fr) auto; }
-  .tab { font-size: 17px; }
+  .tab { font-size: 15px; letter-spacing: 0.02em; padding: 0 4px; }
+  .cal-head { padding: 16px 14px 10px; }
+  .cal-grid { gap: 3px; padding: 0 6px 10px; }
+  .cal-cell { min-height: 60px; padding: 5px 3px 4px; }
+  .cal-legend { padding: 10px 14px 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
@@ -520,12 +559,13 @@ tr.cur td { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 
   <section class="more">
   <button type="button" class="more-toggle" id="more-toggle" aria-expanded="false" aria-controls="more-body">
-    <span class="more-l"><span class="more-t">Week, dashboard &amp; team</span><span class="more-sum" id="more-sum"></span></span>
+    <span class="more-l"><span class="more-t">Week, calendar, dashboard &amp; team</span><span class="more-sum" id="more-sum"></span></span>
     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
   <div class="more-body" id="more-body" hidden>
   <div class="tabs" role="tablist" aria-label="Views">
     <button type="button" role="tab" class="tab" id="tab-plan" data-view="plan" aria-controls="view-plan" aria-selected="true">Week</button>
+    <button type="button" role="tab" class="tab" id="tab-cal" data-view="cal" aria-controls="view-cal" aria-selected="false">Calendar</button>
     <button type="button" role="tab" class="tab" id="tab-dashboard" data-view="dashboard" aria-controls="view-dashboard" aria-selected="false">Dashboard</button>
     <button type="button" role="tab" class="tab" id="tab-team" data-view="team" aria-controls="view-team" aria-selected="false">Team</button>
   </div>
@@ -556,6 +596,11 @@ tr.cur td { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
     </section>
   </div>
 
+  <div class="view" id="view-cal" role="tabpanel" aria-labelledby="tab-cal" hidden>
+    <section class="cal" id="cal" aria-label="Training calendar"></section>
+    <section class="today cal-day" id="cal-day" aria-label="Selected day" hidden></section>
+  </div>
+
   <div class="view" id="view-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
     <div class="dash" id="dash"></div>
   </div>
@@ -566,7 +611,7 @@ tr.cur td { background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
   </div>
   </section>
 
-  <p class="foot">Changes save to your team and sync to every phone. They’re kept on this phone while you’re offline.<br>Version 15</p>
+  <p class="foot">Changes save to your team and sync to every phone. They’re kept on this phone while you’re offline.<br>Version 16</p>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
 
@@ -917,6 +962,7 @@ var sel = 0;
 var moving = null, openAlt = null;
 var view = 'plan';
 var dashWeek = null, dashDay = null, lastR = null, tableOpen = false;
+var calDay = null, calMonth = null;
 var leaving = false, editingName = false, rotating = false;
 
 function memberById(id) { if (!T) return null; for (var i = 0; i < T.members.length; i++) { if (T.members[i].id === id) return T.members[i]; } return null; }
@@ -1529,6 +1575,114 @@ function renderAllWeeks() {
     html += '</ul></div>';
   });
   $('all').innerHTML = html;
+}
+
+/* ---------- Calendar ---------- */
+// A month grid of the plan. Tap a day to open it below, with the same logging as the Week view.
+var MONTHS_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function monthIdx(n) { var t = new Date(n * DAYMS); return t.getUTCFullYear() * 12 + t.getUTCMonth(); }
+function monthStart(mi) { return Math.round(Date.UTC(Math.floor(mi / 12), mi % 12, 1) / DAYMS); }
+function planEnd() { return plan.start + plan.N * 7 - 1; }
+function clampDay(n) { return Math.max(plan.start, Math.min(planEnd(), n)); }
+function fmtDurS(m) { m = Math.round(m); if (m < 60) return m + 'm'; var h = Math.floor(m / 60), r = m % 60; return h + 'h' + (r ? String(r).padStart(2, '0') : ''); }
+function calEnsure() {
+  if (calDay == null || calDay < plan.start || calDay > planEnd()) calDay = clampDay(todayN());
+  var lo = monthIdx(plan.start), hi = monthIdx(planEnd());
+  if (calMonth == null) calMonth = monthIdx(calDay);
+  calMonth = Math.max(lo, Math.min(hi, calMonth));
+}
+// Picking a month selects today if it's in that month, otherwise the month's first plan day.
+function calGoMonth(mi) {
+  var lo = monthIdx(plan.start), hi = monthIdx(planEnd());
+  calMonth = Math.max(lo, Math.min(hi, mi));
+  var t = todayN();
+  calDay = monthIdx(t) === calMonth && t >= plan.start && t <= planEnd() ? t : clampDay(monthStart(calMonth));
+}
+function calCell(n, t) {
+  var dom = new Date(n * DAYMS).getUTCDate(), x = dayAt(n);
+  if (!x) return '<button type="button" class="cal-cell out" disabled aria-label="' + fmtLong(n) + ', outside the plan"><span class="cal-n">' + dom + '</span></button>';
+  var d = x.d, mins = 0, dots = '', parts = [];
+  d.sessions.forEach(function (s) {
+    var l = getLog(s.id), st = l ? l.s : null;
+    if (s.dur && !s.extra) mins += s.dur;
+    dots += '<i class="cal-dot' + (st === 'done' ? ' done' : st === 'skipped' ? ' skip' : '') + '" style="--c: var(--' + s.sport + ')"></i>';
+    parts.push(SPORT[s.sport] + (st === 'done' ? ' done' : st === 'skipped' ? ' skipped' : ''));
+  });
+  var planIds = d.sessions.filter(function (s) { return !s.extra; }).map(function (s) { return s.id; });
+  var st = planIds.length ? dayState(planIds) : null;
+  var foot = d.race ? 'Race' : d.sessions.length ? (mins ? fmtDurS(mins) : '') : 'Rest';
+  var mark = st === 'trained' ? '<span class="cal-mark ok">' + ICON_CHECK + '</span>' : st === 'skipped' ? '<span class="cal-mark no">' + ICON_X + '</span>' : '';
+  var label = fmtLong(n) + (n === t ? ', today' : '') + ': ' + (d.race ? 'race day' : parts.length ? parts.join(', ') : 'rest day') +
+    (st === 'trained' ? '. Trained.' : st === 'skipped' ? '. Didn’t train.' : '');
+  var cls = 'cal-cell' + (n === t ? ' is-today' : '') + (d.race ? ' is-race' : '') + (x.w.recovery ? ' is-rec' : '');
+  return '<button type="button" class="' + cls + '" data-calday="' + n + '" aria-pressed="' + (n === calDay) + '" aria-label="' + esc(label) + '">' +
+    '<span class="cal-n">' + dom + '</span>' + mark + '<span class="cal-dots">' + dots + '</span><span class="cal-dur">' + foot + '</span></button>';
+}
+function calGridHtml() {
+  var t = todayN(), first = monthStart(calMonth), next = monthStart(calMonth + 1), html = '';
+  DOW.forEach(function (nm) { html += '<span class="cal-dow" aria-hidden="true">' + nm.charAt(0) + '</span>'; });
+  for (var k = 0; k < wd(first); k++) html += '<span aria-hidden="true"></span>';
+  for (var n = first; n < next; n++) html += calCell(n, t);
+  return html;
+}
+function renderCalGrid() {
+  var g = $('cal-grid'); if (!g || !T) return;
+  var f = document.activeElement, fd = f && g.contains(f) ? f.dataset.calday : null;
+  g.innerHTML = calGridHtml();
+  if (fd) { var b = g.querySelector('[data-calday="' + fd + '"]'); if (b) b.focus({ preventScroll: true }); }
+}
+function renderCalDay() {
+  var el = $('cal-day'), x = calDay == null ? null : dayAt(calDay);
+  if (!el) return;
+  if (!x) { el.hidden = true; el.innerHTML = ''; return; }
+  el.hidden = false;
+  var d = x.d, t = todayN(), ed = canEdit(), vm = memberById(VIEW), dt = new Date(calDay * DAYMS);
+  var tags = [];
+  if (!ed && vm) tags.push(esc(vm.name) + '’s day');
+  tags.push(calDay === t ? 'Today' : calDay < t ? 'Past' : 'Coming up');
+  var head = '<div class="today-head"><div class="today-t"><span class="eyebrow">' + tags.join(' · ') + '</span><h2>' + DOW_LONG[x.di] + '</h2></div>' +
+    '<span class="today-date"><b>' + MONTHS_LONG[dt.getUTCMonth()] + ' ' + dt.getUTCDate() + ', ' + dt.getUTCFullYear() + '</b>' +
+    '<span>Week ' + (x.wi + 1) + ' · ' + x.w.phase.name + (x.w.recovery ? ' · recovery' : '') + '</span></span></div>';
+  var body = (!d.rest && d.moved ? '<span class="moved">Moved from ' + DOW_LONG[d.src] + '</span>' : '') + dayHead(d, x.di) +
+    d.sessions.map(function (s) { return sessionHtml(s, 'c'); }).join('') + removedHtml(d);
+  var ids = d.sessions.map(function (s) { return s.id; }).join(' ');
+  var mins = 0, cnt = 0; d.sessions.forEach(function (s) { if (!s.extra) { cnt++; if (s.dur) mins += s.dur; } });
+  var sum = d.race ? 'Race day. Good luck!' : cnt ? cnt + ' workout' + (cnt > 1 ? 's' : '') + (mins ? ' · ' + fmtDur(mins) + ' planned' : '') : 'Rest day';
+  var foot = '<div class="today-foot"><span>' + sum + '</span><button type="button" class="linkbtn" id="cal-open-week" data-wi="' + x.wi + '">Open week ' + (x.wi + 1) + '</button></div>';
+  el.innerHTML = head + '<div class="today-body"' + (ids ? ' data-ids="' + ids + '"' : '') + '>' + body + '</div>' + foot;
+  patchWeek();
+}
+function renderCal() {
+  var el = $('cal'); if (!el) return;
+  if (!T) { el.innerHTML = '<div class="cal-head"><p class="blurb">Loading your team…</p></div>'; $('cal-day').hidden = true; return; }
+  calEnsure();
+  var ed = canEdit(), vm = memberById(VIEW), t = todayN();
+  var lo = monthIdx(plan.start), hi = monthIdx(planEnd()), y = Math.floor(calMonth / 12);
+  var showToday = t >= plan.start && t <= planEnd() && (calDay !== t || monthIdx(t) !== calMonth);
+  el.innerHTML = (!ed && vm ? '<p class="ro-banner">You’re looking at <b>' + esc(vm.name) + '’s</b> plan. Only ' + esc(vm.name) + ' can log these workouts.</p>' : '') +
+    '<div class="cal-head"><div class="wk-nav">' +
+      '<button type="button" id="cal-prev" aria-label="Previous month"' + (calMonth <= lo ? ' disabled' : '') + '>‹</button>' +
+      '<div class="wk-title"><span class="eyebrow">' + y + '</span><h2>' + MONTHS_LONG[calMonth % 12] + '</h2></div>' +
+      '<button type="button" id="cal-next" aria-label="Next month"' + (calMonth >= hi ? ' disabled' : '') + '>›</button>' +
+    '</div><div class="cal-actions">' + (showToday ? '<button type="button" class="linkbtn" id="cal-today">Back to today</button>' : '') + '</div></div>' +
+    '<div class="cal-grid" id="cal-grid" role="group" aria-label="' + MONTHS_LONG[calMonth % 12] + ' ' + y + '. Tap a day to open it."></div>' +
+    '<div class="cal-legend" aria-hidden="true"><span><i class="cal-dot"></i>Planned</span><span><i class="cal-dot done"></i>Done</span><span><i class="cal-dot skip"></i>Skipped</span><span><i class="cal-rec"></i>Recovery week</span>' +
+      ['swim', 'bike', 'run', 'strength'].map(function (sp) { return '<span><i class="cal-dot done" style="--c: var(--' + sp + ')"></i>' + SPORT[sp] + '</span>'; }).join('') + '</div>';
+  renderCalGrid();
+  renderCalDay();
+}
+function calPick(n, focus, reveal) {
+  calDay = clampDay(n); calMonth = monthIdx(calDay); openAlt = null;
+  renderCal();
+  if (focus) { var b = document.querySelector('[data-calday="' + calDay + '"]'); if (b) b.focus({ preventScroll: true }); }
+  if (reveal) {
+    // Bring the opened day into view when it's below the fold, as it is on a phone.
+    var el = $('cal-day'), r = el.getBoundingClientRect(), vh = window.innerHeight;
+    if (r.top > vh * 0.7) {
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollBy({ top: r.top - vh * 0.3, behavior: reduce ? 'auto' : 'smooth' });
+    }
+  }
 }
 
 /* ---------- Dashboard ---------- */
@@ -2145,12 +2299,13 @@ function fallbackCopy(text) {
 
 /* ---------- Views ---------- */
 function setView(v, push) {
-  view = v === 'dashboard' || v === 'team' ? v : 'plan';
-  ['plan', 'dashboard', 'team'].forEach(function (k) {
+  view = v === 'dashboard' || v === 'team' || v === 'cal' ? v : 'plan';
+  ['plan', 'cal', 'dashboard', 'team'].forEach(function (k) {
     $('view-' + k).hidden = view !== k;
     $('tab-' + k).setAttribute('aria-selected', String(view === k));
   });
   if (push && location.hash.slice(1) !== view) { try { history.replaceState(null, '', location.pathname + location.search + '#' + view); } catch (e) {} }
+  if (view === 'cal') renderCal();
   if (view === 'dashboard') renderDash();
   if (view === 'team') renderTeam();
 }
@@ -2158,12 +2313,14 @@ function renderAll() {
   if (!T) { renderWeek(); renderToday(); return; }
   plan = buildPlan(viewRace());
   renderWho(); renderHeader(); renderToday(); renderWeek(); renderAllWeeks(); updateMoreSum();
+  if (view === 'cal') renderCal();
   if (view === 'dashboard') renderDash();
   if (view === 'team') renderTeam();
 }
 function refreshProgress() {
   if (!T) return;
   patchWeek(); renderWeekStats(); renderOverall(); renderAllWeeks(); renderWho(); updateMoreSum();
+  if (view === 'cal') renderCalGrid();
   if (view === 'dashboard') renderDash();
   if (view === 'team') renderTeam();
 }
@@ -2182,7 +2339,7 @@ function switchView(mid, fromSwipe) {
   if (mid !== VIEW) {
     VIEW = mid;
     plan = buildPlan(viewRace());
-    sel = currentWeek(); moving = null; openAlt = null; dashWeek = null; dashDay = null;
+    sel = currentWeek(); moving = null; openAlt = null; dashWeek = null; dashDay = null; calDay = null; calMonth = null;
     renderAll();
   }
   if (!fromSwipe) scrollBibTo(mid, true);
@@ -2211,7 +2368,7 @@ function commitInput(inp, debounce) {
   renderWeekStats(); renderOverall(); renderAllWeeks(); updateMoreSum();
   return v;
 }
-function afterOvChange() { renderToday(); renderWeek(); renderOverall(); renderAllWeeks(); updateMoreSum(); if (view === 'dashboard') renderDash(); }
+function afterOvChange() { renderToday(); renderWeek(); renderOverall(); renderAllWeeks(); updateMoreSum(); if (view === 'cal') renderCal(); if (view === 'dashboard') renderDash(); }
 function weekIndexForSession(id) { return Math.max(0, Math.min(plan.N - 1, Math.floor((dn(id.slice(0, 10)) - plan.start) / 7))); }
 function setOv(w, o) {
   if (!canEdit()) return;
@@ -2229,7 +2386,7 @@ function changeRace(v) {
   if (!m || m.race === v) return;
   queue({ t: 'member', m: ME, name: m.name, race: v }, 30);
   plan = buildPlan(v);
-  sel = currentWeek(); moving = null; openAlt = null; dashWeek = null; dashDay = null;
+  sel = currentWeek(); moving = null; openAlt = null; dashWeek = null; dashDay = null; calDay = null; calMonth = null;
   renderAll();
 }
 
@@ -2270,7 +2427,7 @@ function startApp() {
   $('install-tip').hidden = !(isIOS() && !isStandalone()) || lsGet(K.tip) === '1';
   if (T) { plan = buildPlan(viewRace()); sel = currentWeek(); }
   var h = location.hash.slice(1);
-  view = h === 'dashboard' || h === 'team' ? h : 'plan';
+  view = h === 'dashboard' || h === 'team' || h === 'cal' ? h : 'plan';
   setMore(moreOpen, false);
   setView(view, false);
   renderAll();
@@ -2331,6 +2488,13 @@ document.addEventListener('keydown', function (e) {
   if (e.key === 'Enter' && t.matches && t.matches('.sess input[data-log]')) { t.blur(); return; }
   if (e.key === 'Enter' && t.id === 'ob-code') { joinWithCode(); return; }
   if (e.key === 'Enter' && t.id === 'edit-name') { $('save-name').click(); return; }
+  if (t.dataset && t.dataset.calday) {
+    var cstep = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (!cstep) return;
+    e.preventDefault();
+    calPick(+t.dataset.calday + cstep, true, false);
+    return;
+  }
   if (!lastR || (t.id !== 'ch-weeks' && t.id !== 'ch-cal')) return;
   var k = e.key, dmax = plan.start + plan.N * 7 - 1;
   if (t.id === 'ch-weeks') {
@@ -2365,6 +2529,11 @@ document.addEventListener('click', function (e) {
     refocus('move-cancel');
   }
   else if (b.dataset.view) setView(b.dataset.view, true);
+  else if (b.dataset.calday) calPick(+b.dataset.calday, true, true);
+  else if (b.id === 'cal-prev') { calGoMonth(calMonth - 1); openAlt = null; renderCal(); refocus('cal-prev'); }
+  else if (b.id === 'cal-next') { calGoMonth(calMonth + 1); openAlt = null; renderCal(); refocus('cal-next'); }
+  else if (b.id === 'cal-today') { calPick(todayN(), true, false); }
+  else if (b.id === 'cal-open-week') { setView('plan', true); goWeek(+b.dataset.wi, true); }
   else if (b.dataset.bib) switchView(b.dataset.bib);
   else if (b.dataset.who) {
     switchView(b.dataset.who);
@@ -2426,7 +2595,7 @@ document.addEventListener('click', function (e) {
       if (o.moves) Object.keys(o.moves).forEach(function (k) { if (o.moves[k] === a) o.moves[k] = c2; else if (o.moves[k] === c2) o.moves[k] = a; });
     });
   }
-  else if (b.dataset.altOpen != null) { var u = b.dataset.altOpen; openAlt = openAlt === u ? null : u; renderToday(); renderWeek(); refocus('alt-' + u); }
+  else if (b.dataset.altOpen != null) { var u = b.dataset.altOpen; openAlt = openAlt === u ? null : u; renderToday(); renderWeek(); if (view === 'cal') renderCalDay(); refocus('alt-' + u); }
   else if (b.dataset.alt != null) {
     var sid2 = b.dataset.sid, key = b.dataset.alt, pfx = b.dataset.pfx;
     openAlt = null;

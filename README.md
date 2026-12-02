@@ -9,6 +9,7 @@ A 33-week half Ironman (70.3) training plan that installs on an iPhone Home Scre
 - **Plan:** a week-by-week plan from Oct 26, 2026 to race day, made up of Foundation, Base, Build, Race-specific, Peak, Taper and Race week phases. Every fourth week is a recovery week.
 - **Logging:** mark each day as Trained or Didn't train, and log time and distance for each workout.
 - **Flexibility:** swap days within a week, move a single workout to another day (Change or move), switch any workout to another sport, or pick a travel option (bands, rower, gym bike, bodyweight).
+- **Calendar:** a month-by-month view of the plan. Each day shows its workouts as colored dots (filled when done) and whether you trained. Tap a day to open it and log it, or jump to its week.
 - **Dashboard:** weekly hours against plan, a training calendar, time and distance by sport, and weekly distance.
 - **Team:** swipe the race bib to see each other's plans and dashboards. The Team tab compares everyone side by side, lets you change the team code, and exports your logs.
 - **Offline:** the app keeps working without a connection and syncs changes when you're back online.
